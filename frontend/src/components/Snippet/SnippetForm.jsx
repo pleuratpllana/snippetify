@@ -1,16 +1,16 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import CustomDropdown from "../../components/UI/CustomDropdown";
 import Button from "../../components/UI/Button";
 import InputGroup from "../../components/UI/InputGroup";
 import { toast } from "react-toastify";
 
 const SnippetForm = ({ snippet = null, onSubmit, onCancel }) => {
-  const [title, setTitle] = useState("");
-  const [subtitle, setSubtitle] = useState("");
-  const [codeContent, setCodeContent] = useState("");
-  const [tags, setTags] = useState([]);
+  const [title, setTitle] = useState(() => snippet?.title || "");
+  const [subtitle, setSubtitle] = useState(() => snippet?.subtitle || "");
+  const [codeContent, setCodeContent] = useState(() => snippet?.codeContent || "");
+  const [tags, setTags] = useState(() => snippet?.tags || []);
   const [tagInput, setTagInput] = useState("");
-  const [language, setLanguage] = useState("javascript");
+  const [language, setLanguage] = useState(() => snippet?.language || "javascript");
 
   // Language map: display name → stored value
   const languageMap = {
@@ -52,16 +52,6 @@ const SnippetForm = ({ snippet = null, onSubmit, onCancel }) => {
     XML: "xml",
     YAML: "yaml",
   };
-
-  useEffect(() => {
-    if (snippet) {
-      setTitle(snippet.title || "");
-      setSubtitle(snippet.subtitle || "");
-      setCodeContent(snippet.codeContent || "");
-      setTags(snippet.tags || []);
-      setLanguage(snippet.language || "javascript");
-    }
-  }, [snippet]);
 
   const handleSubmit = (e) => {
     e.preventDefault();

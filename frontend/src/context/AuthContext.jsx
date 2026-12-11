@@ -26,10 +26,15 @@ const mapSupabaseUser = (supabaseUser) => {
 };
 
 const clearStaleAuthState = () => {
-  localStorage.removeItem("token");
-  localStorage.removeItem("user");
-  sessionStorage.removeItem("token");
-  sessionStorage.removeItem("user");
+  try {
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    sessionStorage.removeItem("token");
+    sessionStorage.removeItem("user");
+  } catch (error) {
+    // Storage may be unavailable in hardened privacy modes; Supabase auth remains authoritative.
+    console.warn("Could not clear legacy auth storage.", error);
+  }
 };
 
 export const AuthProvider = ({ children }) => {
@@ -41,13 +46,22 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     let mounted = true;
 
-    supabase.auth.getSession().then(({ data }) => {
+    supabase.auth.getSession().then(({ data, error }) => {
       if (!mounted) return;
+      if (error) console.error("Failed to restore Supabase session:", error);
       clearStaleAuthState();
-      setSession(data.session);
-      setToken(data.session?.access_token || null);
-      setUser(mapSupabaseUser(data.session?.user));
-      setLoading(false);
+      setSession(data?.session || null);
+      setToken(data?.session?.access_token || null);
+      setUser(mapSupabaseUser(data?.session?.user));
+    }).catch((error) => {
+      console.error("Failed to restore Supabase session:", error);
+      if (mounted) {
+        setSession(null);
+        setToken(null);
+        setUser(null);
+      }
+    }).finally(() => {
+      if (mounted) setLoading(false);
     });
 
     const {

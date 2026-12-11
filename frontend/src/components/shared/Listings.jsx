@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, memo } from "react";
+import { useState, useEffect, useCallback, memo, startTransition } from "react";
 import { DndContext, closestCenter } from "@dnd-kit/core";
 import {
   arrayMove,
@@ -68,6 +68,7 @@ const SortableItem = memo(
     );
   },
 );
+SortableItem.displayName = "SortableItem";
 
 const Listings = ({
   items = [],
@@ -85,7 +86,6 @@ const Listings = ({
   // Compute final order: newest-first + persisted drag order
   useEffect(() => {
     if (!items || items.length === 0) {
-      setOrderedItems([]);
       return;
     }
 
@@ -103,34 +103,29 @@ const Listings = ({
         .filter((i) => !storedIds.includes(i.id))
         .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
 
-      setOrderedItems([...newItems, ...storedOrdered]);
+      startTransition(() => setOrderedItems([...newItems, ...storedOrdered]));
     } else {
-      setOrderedItems(
+      startTransition(() => setOrderedItems(
         [...items].sort(
           (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
         ),
-      );
+      ));
     }
   }, [items, type]);
 
   const handleDragEnd = useCallback(
     ({ active, over }) => {
       if (!over || active.id === over.id) return;
-
-      setOrderedItems((prev) => {
-        const oldIndex = prev.findIndex((i) => i.id === active.id);
-        const newIndex = prev.findIndex((i) => i.id === over.id);
-        const newArray = arrayMove(prev, oldIndex, newIndex);
-
-        localStorage.setItem(
-          `${type}Order`,
-          JSON.stringify(newArray.map((i) => i.id)),
-        );
-
-        return newArray;
-      });
+      const oldIndex = orderedItems.findIndex((item) => item.id === active.id);
+      const newIndex = orderedItems.findIndex((item) => item.id === over.id);
+      const nextOrder = arrayMove(orderedItems, oldIndex, newIndex);
+      setOrderedItems(nextOrder);
+      localStorage.setItem(
+        `${type}Order`,
+        JSON.stringify(nextOrder.map((item) => item.id)),
+      );
     },
-    [type],
+    [orderedItems, type],
   );
 
   if (!items || items.length === 0) return null;

@@ -1,15 +1,21 @@
-import { Navigate } from "react-router-dom";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { useAuth } from "../../context/AuthContext";
 
 const ProtectedRoute = ({ children }) => {
   const { session, user, loading } = useAuth();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!loading && (!session || !user)) router.replace("/login");
+  }, [loading, session, user, router]);
 
   if (loading) {
-    return <div>Authenticating...</div>;
+    return <div className="p-8 text-center" role="status" aria-live="polite">Authenticating...</div>;
   }
 
   if (!session || !user) {
-    return <Navigate to="/login" replace />;
+    return <div className="p-8 text-center" role="status" aria-live="polite">Redirecting to sign in…</div>;
   }
 
   if (!user.emailConfirmed) {

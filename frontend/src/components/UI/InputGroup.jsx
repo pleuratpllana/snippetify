@@ -1,6 +1,6 @@
 import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/solid";
 import { motion } from "framer-motion";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 
 const passwordRules = [
   { id: "length", label: "Minimum 8 characters", test: (p) => p.length >= 8 },
@@ -26,19 +26,11 @@ const InputGroup = ({
   ...rest
 }) => {
   const [visible, setVisible] = useState(false);
-  const [strength, setStrength] = useState(0);
   const isPassword = type === "password";
   const isTextarea = type === "textarea";
-
-  // Update strength based on value
-  useEffect(() => {
-    if (isPassword && value) {
-      const passed = passwordRules.filter((r) => r.test(value)).length;
-      setStrength(passed / passwordRules.length);
-    } else {
-      setStrength(0);
-    }
-  }, [value, isPassword]);
+  const strength = isPassword && value
+    ? passwordRules.filter((rule) => rule.test(value)).length / passwordRules.length
+    : 0;
 
   const getStrengthColor = () => {
     if (strength <= 0.25) return "bg-red-500";

@@ -1,8 +1,8 @@
 import { Dialog, Transition } from "@headlessui/react";
-import { Fragment, useEffect, useState, Suspense } from "react";
+import { Fragment, useState, Suspense } from "react";
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import Button from "../UI/Button";
-import { useTheme } from "../../context/themeContext";
+import { useTheme } from "../../context/ThemeContext";
 
 const Modal = ({
   isOpen,
@@ -15,18 +15,15 @@ const Modal = ({
   requireTextConfirmation = null, // example: "DELETE"
 }) => {
   const { themeDark } = useTheme();
-  const [show, setShow] = useState(false);
   const [confirmInput, setConfirmInput] = useState("");
 
-  useEffect(() => {
-    if (isOpen) {
-      setShow(true);
-      setConfirmInput(""); // reset input on open
-    }
-  }, [isOpen]);
-
-  const handleClose = () => setShow(false);
-  const handleAfterLeave = () => onClose?.();
+  const handleClose = () => {
+    setConfirmInput("");
+    onClose?.();
+  };
+  const handleAfterLeave = () => {
+    setConfirmInput("");
+  };
 
   const handleConfirm = () => {
     if (
@@ -35,6 +32,7 @@ const Modal = ({
     )
       return;
     onConfirm?.();
+    setConfirmInput("");
     handleClose();
   };
 
@@ -44,7 +42,7 @@ const Modal = ({
     !onConfirm;
 
   return (
-    <Transition appear show={show} as={Fragment} afterLeave={handleAfterLeave}>
+    <Transition appear show={isOpen} as={Fragment} afterLeave={handleAfterLeave}>
       <Dialog as="div" className="relative z-10" onClose={handleClose}>
         <Transition.Child
           as={Fragment}

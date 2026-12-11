@@ -12,7 +12,7 @@ import { useSnippets } from "../../context/SnippetContext";
 import { useFolders } from "../../context/FolderContext";
 import Button from "../UI/Button";
 import FilterButton from "../shared/FilterButton";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import { motion } from "framer-motion";
 import { Sparkles } from "lucide-react";
 
@@ -24,7 +24,7 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
     setActiveFilter,
   } = useSnippets() || {};
   const { folders = [] } = useFolders() || {};
-  const navigate = useNavigate();
+  const router = useRouter();
 
   const folderCount = Array.isArray(folders) ? folders.length : 0;
   const snippetCount = Array.isArray(snippets) ? snippets.length : 0;
@@ -40,10 +40,10 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
 
   const handleFilterClick = (filter) => {
     setActiveFilter(filter);
-    if (filter === "snippets") navigate("/dashboard");
-    else if (filter === "favorites") navigate("/dashboard?filter=favorites");
-    else if (filter === "folders") navigate("/folders");
-    else if (filter === "ask-ai") navigate("/ask-ai");
+    if (filter === "snippets") router.push("/dashboard");
+    else if (filter === "favorites") router.push("/dashboard?filter=favorites");
+    else if (filter === "folders") router.push("/folders");
+    else if (filter === "ask-ai") router.push("/ask-ai");
   };
 
   const iconSize = isCollapsed ? "w-6 h-6" : "w-5 h-5";
@@ -65,8 +65,8 @@ const Sidebar = ({ isCollapsed, setIsCollapsed }) => {
           onClick={() =>
             !isFull &&
             (activeFilter === "folders"
-              ? navigate("/folders/new")
-              : navigate("/snippet/new"))
+              ? router.push("/folders/new")
+              : router.push("/snippet/new"))
           }
           title={
             activeFilter === "folders" ? "Add New Folder" : "Add New Snippet"

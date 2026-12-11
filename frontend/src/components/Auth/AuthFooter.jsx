@@ -1,8 +1,8 @@
-import { Link } from "react-router-dom";
+import Link from "next/link";
 
 const AuthFooterText = ({ question, linkText, linkTo }) => (
   <p className="text-sm mt- text-center">
-    {question} <Link to={linkTo}>{linkText}</Link>
+    {question} <Link href={linkTo}>{linkText}</Link>
   </p>
 );
 

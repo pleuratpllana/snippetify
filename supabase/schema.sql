@@ -1,11 +1,58 @@
 create extension if not exists pgcrypto;
 
+create table if not exists public.ask_ai_prompt_limits (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  window_started_at timestamptz not null default now(),
+  prompt_count integer not null default 0 check (prompt_count >= 0)
+);
+
+alter table public.ask_ai_prompt_limits enable row level security;
+alter table public.ask_ai_prompt_limits force row level security;
+revoke all on public.ask_ai_prompt_limits from public, anon, authenticated;
+
+create or replace function public.consume_ask_ai_prompt(
+  p_user_id uuid,
+  p_limit integer default 5,
+  p_window_seconds integer default 43200
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = pg_catalog, public
+as $$
+declare
+  current_count integer;
+begin
+  insert into public.ask_ai_prompt_limits (user_id, window_started_at, prompt_count)
+  values (p_user_id, clock_timestamp(), 1)
+  on conflict (user_id) do update
+    set window_started_at = case
+          when public.ask_ai_prompt_limits.window_started_at
+               + make_interval(secs => p_window_seconds) <= clock_timestamp()
+            then clock_timestamp()
+          else public.ask_ai_prompt_limits.window_started_at
+        end,
+        prompt_count = case
+          when public.ask_ai_prompt_limits.window_started_at
+               + make_interval(secs => p_window_seconds) <= clock_timestamp()
+            then 1
+          else least(public.ask_ai_prompt_limits.prompt_count + 1, p_limit + 1)
+        end
+  returning prompt_count into current_count;
+
+  return current_count <= p_limit;
+end;
+$$;
+
+revoke all on function public.consume_ask_ai_prompt(uuid, integer, integer) from public, anon, authenticated;
+grant execute on function public.consume_ask_ai_prompt(uuid, integer, integer) to service_role;
+
 create or replace function public.is_email_confirmed()
 returns boolean
 language sql
 stable
 security definer
-set search_path = auth, public
+set search_path = pg_catalog, auth
 as $$
   select exists (
     select 1
@@ -24,6 +71,7 @@ create table if not exists public.snippets (
   title text not null,
   subtitle text,
   code_content text not null default '',
+  language text not null default 'plaintext',
   tags text[] not null default array['No tags']::text[],
   is_starred boolean not null default false,
   usage_count integer not null default 0,
@@ -83,10 +131,10 @@ alter table public.folders force row level security;
 alter table public.ask_ai_chat_sessions force row level security;
 alter table public.ask_ai_chat_messages force row level security;
 
-revoke all on public.snippets from anon;
-revoke all on public.folders from anon;
-revoke all on public.ask_ai_chat_sessions from anon;
-revoke all on public.ask_ai_chat_messages from anon;
+revoke all on public.snippets from public, anon;
+revoke all on public.folders from public, anon;
+revoke all on public.ask_ai_chat_sessions from public, anon;
+revoke all on public.ask_ai_chat_messages from public, anon;
 grant select, insert, update, delete on public.snippets to authenticated;
 grant select, insert, update, delete on public.folders to authenticated;
 grant select, insert, update, delete on public.ask_ai_chat_sessions to authenticated;
@@ -256,3 +304,89 @@ using (
       and sessions.user_id = auth.uid()
   )
 );
+
+-- Restrictive guards keep any pre-existing permissive policies from widening access.
+drop policy if exists "Enforce owner scope on snippets" on public.snippets;
+create policy "Enforce owner scope on snippets"
+on public.snippets as restrictive for all to authenticated
+using (auth.uid() = user_id and public.is_email_confirmed())
+with check (auth.uid() = user_id and public.is_email_confirmed());
+
+drop policy if exists "Enforce owner scope on folders" on public.folders;
+create policy "Enforce owner scope on folders"
+on public.folders as restrictive for all to authenticated
+using (auth.uid() = user_id and public.is_email_confirmed())
+with check (auth.uid() = user_id and public.is_email_confirmed());
+
+drop policy if exists "Enforce owner scope on ask ai chat sessions" on public.ask_ai_chat_sessions;
+create policy "Enforce owner scope on ask ai chat sessions"
+on public.ask_ai_chat_sessions as restrictive for all to authenticated
+using (auth.uid() = user_id and public.is_email_confirmed())
+with check (auth.uid() = user_id and public.is_email_confirmed());
+
+drop policy if exists "Enforce owner scope on ask ai chat messages" on public.ask_ai_chat_messages;
+create policy "Enforce owner scope on ask ai chat messages"
+on public.ask_ai_chat_messages as restrictive for all to authenticated
+using (
+  auth.uid() = user_id
+  and public.is_email_confirmed()
+  and exists (
+    select 1
+    from public.ask_ai_chat_sessions sessions
+    where sessions.id = ask_ai_chat_messages.session_id
+      and sessions.user_id = auth.uid()
+  )
+)
+with check (
+  auth.uid() = user_id
+  and public.is_email_confirmed()
+  and exists (
+    select 1
+    from public.ask_ai_chat_sessions sessions
+    where sessions.id = ask_ai_chat_messages.session_id
+      and sessions.user_id = auth.uid()
+  )
+);
+
+create or replace function public.enforce_free_collection_limit()
+returns trigger
+language plpgsql
+set search_path = pg_catalog, public
+as $$
+declare
+  item_count bigint;
+begin
+  perform pg_advisory_xact_lock(hashtextextended(new.user_id::text, 0));
+
+  if tg_table_name = 'snippets' then
+    if exists (select 1 from public.snippets where user_id = new.user_id and id = new.id) then
+      return new;
+    end if;
+    select count(*) into item_count from public.snippets where user_id = new.user_id;
+    if item_count >= 50 then
+      raise exception 'Free plan limit reached: a maximum of 50 snippets is allowed.' using errcode = '23514';
+    end if;
+  elsif tg_table_name = 'folders' then
+    if exists (select 1 from public.folders where user_id = new.user_id and id = new.id) then
+      return new;
+    end if;
+    select count(*) into item_count from public.folders where user_id = new.user_id;
+    if item_count >= 5 then
+      raise exception 'Free plan limit reached: a maximum of 5 folders is allowed.' using errcode = '23514';
+    end if;
+  end if;
+
+  return new;
+end;
+$$;
+
+drop trigger if exists enforce_free_snippet_limit on public.snippets;
+create trigger enforce_free_snippet_limit before insert on public.snippets
+for each row execute function public.enforce_free_collection_limit();
+
+drop trigger if exists enforce_free_folder_limit on public.folders;
+create trigger enforce_free_folder_limit before insert on public.folders
+for each row execute function public.enforce_free_collection_limit();
+
+revoke all on function public.enforce_free_collection_limit() from public, anon;
+grant execute on function public.enforce_free_collection_limit() to authenticated, service_role;

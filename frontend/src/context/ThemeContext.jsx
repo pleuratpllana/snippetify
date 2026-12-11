@@ -1,5 +1,5 @@
 // src/context/ThemeContext.jsx
-import { createContext, useContext, useState, useEffect, useCallback, useMemo } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, useMemo, startTransition } from "react";
 import { useAuth } from "./AuthContext";
 
 const ThemeContext = createContext();
@@ -16,10 +16,10 @@ export const ThemeProvider = ({ children }) => {
     if (user) {
       // Load saved theme for authenticated user
       const saved = localStorage.getItem(`themeDark_${user.id}`);
-      setThemeDark(saved === "true");
+      startTransition(() => setThemeDark(saved === "true"));
     } else {
       // Guest / new user → always light
-      setThemeDark(false);
+      startTransition(() => setThemeDark(false));
 
       // Remove any leftover per-user keys to prevent accidental dark mode
       Object.keys(localStorage).forEach((key) => {
@@ -27,7 +27,7 @@ export const ThemeProvider = ({ children }) => {
       });
     }
 
-    setInitialized(true);
+    startTransition(() => setInitialized(true));
   }, [user, loading]);
 
   // Apply theme to DOM and persist per authenticated user

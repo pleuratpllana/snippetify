@@ -1,4 +1,4 @@
-import { useNavigate, useLocation } from "react-router-dom";
+import { useRouter, usePathname } from "next/navigation";
 import {
   HomeIcon,
   CodeBracketIcon,
@@ -35,13 +35,13 @@ const NAV_BUTTONS = [
 ];
 
 const BottomNav = () => {
-  const navigate = useNavigate();
-  const location = useLocation();
+  const router = useRouter();
+  const pathname = usePathname();
   const { activeFilter, setActiveFilter } = useSnippets();
 
   const handleClick = (btn) => {
     if (btn.special) {
-      navigate("/snippet/new");
+      router.push("/snippet/new");
       return;
     }
 
@@ -49,11 +49,11 @@ const BottomNav = () => {
 
     // Handle favorites with query like sidebar
     if (btn.filter === "favorites") {
-      navigate("/dashboard?filter=favorites");
+      router.push("/dashboard?filter=favorites");
     } else if (btn.filter === "snippets") {
-      navigate("/dashboard");
+      router.push("/dashboard");
     } else {
-      navigate(btn.path);
+      router.push(btn.path);
     }
   };
 
@@ -73,8 +73,8 @@ const BottomNav = () => {
 
     const isActive =
       btn.label === "Profile"
-        ? location.pathname === btn.path
-        : location.pathname === btn.path && activeFilter === btn.filter;
+        ? pathname === btn.path
+        : pathname === btn.path && activeFilter === btn.filter;
 
     return (
       <button

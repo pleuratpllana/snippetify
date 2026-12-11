@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, startTransition } from "react";
 import { toast } from "react-toastify";
 import { askAIChatService } from "../services/askAIChatService";
 
@@ -103,7 +103,7 @@ export const useAskAIChats = (user) => {
   }, [loadMessages, user]);
 
   useEffect(() => {
-    refreshSessions();
+    startTransition(() => { void refreshSessions(); });
   }, [refreshSessions]);
 
   const selectSession = useCallback(

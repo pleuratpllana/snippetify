@@ -15,7 +15,7 @@ const SnippetExportModal = ({ isOpen, onClose, title, handleExport }) => {
   return (
     <Modal isOpen={isOpen} onClose={onClose} title={`Export snippet`}>
       <p className="mb-6 mt-1 text-sm text-[var(--color-text)]">
-        Choose export format for "{title}":
+        Choose export format for &quot;{title}&quot;:
       </p>
       <div className="grid grid-cols-2 gap-4">
         {options.map(({ label, action, active }) => (

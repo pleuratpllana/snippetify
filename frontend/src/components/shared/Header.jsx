@@ -4,18 +4,19 @@ import {
   SunIcon,
   MoonIcon,
 } from "@heroicons/react/24/outline";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import { useAuth } from "../../context/AuthContext";
 import { useState, useRef, useEffect } from "react";
 import DropdownButton from "./DropdownButton";
 import { motion } from "framer-motion";
-import { useTheme } from "../../context/themeContext";
-import LogoLight from "../../assets/LogoLight.png";
-import LogoDark from "../../assets/LogoDark.png";
+import Image from "next/image";
+import { useTheme } from "../../context/ThemeContext";
+import LogoLightAsset from "../../assets/LogoLight.png";
+import LogoDarkAsset from "../../assets/LogoDark.png";
 
 const Header = () => {
   const { logout, user } = useAuth();
-  const navigate = useNavigate();
+  const router = useRouter();
   const { themeDark, setThemeDark } = useTheme();
 
   const [dropdownOpen, setDropdownOpen] = useState(false);
@@ -23,12 +24,12 @@ const Header = () => {
 
   const handleProfile = () => {
     setDropdownOpen(false);
-    navigate("/profile");
+    router.push("/profile");
   };
 
   const handleSignOut = () => {
     logout();
-    navigate("/");
+    router.push("/");
   };
 
   // Close dropdown when clicking outside
@@ -65,7 +66,7 @@ const Header = () => {
       </button>
 
       {/* Center: Logo */}
-      <img src={themeDark ? LogoDark : LogoLight} alt="Logo" className="h-7" />
+      <Image src={themeDark ? LogoDarkAsset : LogoLightAsset} alt="Snippetify" className="h-7 w-auto" />
 
       {/* Right: User dropdown */}
       <div className="relative" ref={dropdownRef}>

@@ -24,19 +24,21 @@ const EditableField = ({
     return newPassword !== confirmPassword || newPassword.length === 0;
   }, [isPassword, isEditing, newPassword, confirmPassword]);
 
-  const handleSaveClick = () => {
+  const handleSaveClick = async () => {
     if (!canEdit) return;
 
     if (isPassword) {
       if (!isPasswordMismatched) {
-        onSave(newPassword);
-        setNewPassword("");
-        setConfirmPassword("");
-        setIsEditing(false);
+        const saved = await onSave(newPassword);
+        if (saved !== false) {
+          setNewPassword("");
+          setConfirmPassword("");
+          setIsEditing(false);
+        }
       }
     } else {
-      onSave(internalValue);
-      setIsEditing(false);
+      const saved = await onSave(internalValue);
+      if (saved !== false) setIsEditing(false);
     }
   };
 

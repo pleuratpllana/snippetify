@@ -6,16 +6,6 @@ import { useAuth } from "./AuthContext";
 
 const SnippetContext = createContext();
 
-const exampleSnippet = {
-  id: 1,
-  title: "Example Snippet",
-  subtitle: "Testing tags",
-  codeContent: "console.log('Hello World')",
-  tags: ["js", "demo"],
-  createdAt: "2025-10-17T00:00:00.000Z",
-  isStarred: false,
-};
-
 const toSnippet = (row) => ({
   id: row.id,
   title: row.title,
@@ -34,6 +24,7 @@ const toSnippetRow = (snippet, userId) => ({
   title: snippet.title,
   subtitle: snippet.subtitle,
   code_content: snippet.codeContent,
+  language: snippet.language || "plaintext",
   tags: snippet.tags?.length ? snippet.tags : ["No tags"],
   created_at: normalizeDateValue(snippet.createdAt),
   is_starred: snippet.isStarred || false,
@@ -43,16 +34,28 @@ const toSnippetRow = (snippet, userId) => ({
 export const SnippetProvider = ({ children }) => {
   const { user, loading: authLoading } = useAuth();
   const [snippets, rawSetSnippets] = useState([]);
+  const [loadingSnippets, setLoadingSnippets] = useState(true);
+  const [snippetLoadError, setSnippetLoadError] = useState(null);
 
   useEffect(() => {
     if (authLoading) return;
 
     if (!user) {
-      rawSetSnippets([]);
+      Promise.resolve().then(() => {
+        rawSetSnippets([]);
+        setLoadingSnippets(false);
+      });
       return;
     }
 
     let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        rawSetSnippets([]);
+        setLoadingSnippets(true);
+        setSnippetLoadError(null);
+      }
+    });
 
     const loadSnippets = async () => {
       const { data, error } = await supabase
@@ -65,13 +68,15 @@ export const SnippetProvider = ({ children }) => {
 
       if (error) {
         console.error("Failed to load snippets:", error);
-        rawSetSnippets([exampleSnippet]);
+        setSnippetLoadError("Your snippets could not be loaded. Please refresh and try again.");
+        setLoadingSnippets(false);
         return;
       }
 
       rawSetSnippets(
         normalizeAndSortItems((data || []).map(toSnippet), "createdAt")
       );
+      setLoadingSnippets(false);
     };
 
     loadSnippets();
@@ -91,16 +96,6 @@ export const SnippetProvider = ({ children }) => {
       console.error("Failed to save snippet:", error);
       toast.error("Failed to save snippet.", { className: "toast-error" });
     }
-  };
-
-  const setSnippets = (nextSnippets) => {
-    rawSetSnippets((prev) => {
-      const next =
-        typeof nextSnippets === "function" ? nextSnippets(prev) : nextSnippets;
-      const normalized = normalizeAndSortItems(next, "createdAt");
-      normalized.forEach((snippet) => persistSnippet(snippet));
-      return normalized;
-    });
   };
 
   const freePlanLimitSnippets = 50;
@@ -157,15 +152,19 @@ export const SnippetProvider = ({ children }) => {
     persistSnippet(nextSnippet);
   };
 
+  const deleteAllSnippets = async () => {
+    if (!user) return;
+    const { error } = await supabase.from("snippets").delete().eq("user_id", user.id);
+    if (error) {
+      console.error("Failed to delete snippets:", error);
+      toast.error("Failed to delete snippets.", { className: "toast-error" });
+      return;
+    }
+    rawSetSnippets([]);
+  };
+
   const deleteSnippet = async (id, folderId = null, removeGlobally = false) => {
     if (removeGlobally) {
-      rawSetSnippets((prev) =>
-        normalizeAndSortItems(
-          prev.filter((s) => String(s.id) !== String(id)),
-          "createdAt"
-        )
-      );
-
       if (user) {
         const { error } = await supabase
           .from("snippets")
@@ -179,6 +178,12 @@ export const SnippetProvider = ({ children }) => {
           return;
         }
       }
+      rawSetSnippets((prev) =>
+        normalizeAndSortItems(
+          prev.filter((snippet) => String(snippet.id) !== String(id)),
+          "createdAt"
+        )
+      );
     }
 
     window.dispatchEvent(
@@ -221,10 +226,12 @@ export const SnippetProvider = ({ children }) => {
     <SnippetContext.Provider
       value={{
         snippets,
-        setSnippets,
+        loadingSnippets,
+        snippetLoadError,
         addSnippet,
         updateSnippet,
         deleteSnippet,
+        deleteAllSnippets,
         toggleStar,
         incrementUsage,
         activeFilter,

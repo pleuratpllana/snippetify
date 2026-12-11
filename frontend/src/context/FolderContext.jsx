@@ -28,16 +28,28 @@ const toFolderRow = (folder, userId) => ({
 export const FolderProvider = ({ children }) => {
   const { user, loading: authLoading } = useAuth();
   const [folders, setFoldersState] = useState([]);
+  const [loadingFolders, setLoadingFolders] = useState(true);
+  const [folderLoadError, setFolderLoadError] = useState(null);
 
   useEffect(() => {
     if (authLoading) return;
 
     if (!user) {
-      setFoldersState([]);
+      Promise.resolve().then(() => {
+        setFoldersState([]);
+        setLoadingFolders(false);
+      });
       return;
     }
 
     let active = true;
+    Promise.resolve().then(() => {
+      if (active) {
+        setFoldersState([]);
+        setLoadingFolders(true);
+        setFolderLoadError(null);
+      }
+    });
 
     const loadFolders = async () => {
       const { data, error } = await supabase
@@ -50,13 +62,15 @@ export const FolderProvider = ({ children }) => {
 
       if (error) {
         console.error("Failed to load folders:", error);
-        setFoldersState([]);
+        setFolderLoadError("Your folders could not be loaded. Please refresh and try again.");
+        setLoadingFolders(false);
         return;
       }
 
       setFoldersState(
         normalizeAndSortItems((data || []).map(toFolder), "createdAt")
       );
+      setLoadingFolders(false);
     };
 
     loadFolders();
@@ -82,29 +96,22 @@ export const FolderProvider = ({ children }) => {
     const handleSnippetsUpdate = (e) => {
       const { snippetId, folderId } = e.detail || {};
       if (!folderId) return;
-
-      setFoldersState((prev) => {
-        const next = prev.map((folder) =>
-          String(folder.id) === String(folderId)
-            ? {
-                ...folder,
-                snippetIds: folder.snippetIds.filter(
-                  (id) => String(id) !== String(snippetId)
-                ),
-              }
-            : folder
-        );
-        next.forEach((folder) => {
-          if (String(folder.id) === String(folderId)) persistFolder(folder);
-        });
-        return next;
-      });
+      const currentFolder = folders.find((folder) => String(folder.id) === String(folderId));
+      if (!currentFolder) return;
+      const updatedFolder = {
+        ...currentFolder,
+        snippetIds: currentFolder.snippetIds.filter((id) => String(id) !== String(snippetId)),
+      };
+      setFoldersState((previous) => previous.map((folder) =>
+        String(folder.id) === String(folderId) ? updatedFolder : folder
+      ));
+      persistFolder(updatedFolder);
     };
 
     window.addEventListener("snippetsUpdated", handleSnippetsUpdate);
     return () =>
       window.removeEventListener("snippetsUpdated", handleSnippetsUpdate);
-  }, [persistFolder]);
+  }, [folders, persistFolder]);
 
   const freePlanLimitFolders = 5;
 
@@ -167,13 +174,6 @@ export const FolderProvider = ({ children }) => {
 
   const deleteFolder = async (id) => {
     const folderToDelete = folders.find((f) => String(f.id) === String(id));
-    setFoldersState((prev) =>
-      normalizeAndSortItems(
-        prev.filter((folder) => String(folder.id) !== String(id)),
-        "createdAt"
-      )
-    );
-
     if (user) {
       const { error } = await supabase
         .from("folders")
@@ -187,6 +187,13 @@ export const FolderProvider = ({ children }) => {
         return;
       }
     }
+
+    setFoldersState((prev) =>
+      normalizeAndSortItems(
+        prev.filter((folder) => String(folder.id) !== String(id)),
+        "createdAt"
+      )
+    );
 
     if (folderToDelete) {
       toast.success(`Folder "${folderToDelete.title}" has been deleted`, {
@@ -252,6 +259,8 @@ export const FolderProvider = ({ children }) => {
     <FolderContext.Provider
       value={{
         folders,
+        loadingFolders,
+        folderLoadError,
         addFolder,
         updateFolder,
         deleteFolder,

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import {
   PencilSquareIcon,
   ArrowDownTrayIcon,
@@ -11,7 +11,6 @@ import {
   EyeIcon,
 } from "@heroicons/react/24/outline";
 import { Copy } from "lucide-react";
-import hljs from "highlight.js";
 import "highlight.js/styles/github-dark.css";
 import Modal from "../shared/Modal";
 import DragDropIcon from "../DragDropIcon";
@@ -93,7 +92,7 @@ const Card = ({
   const [highlightedContent, setHighlightedContent] = useState("");
   const [expanded] = useState(false);
 
-  const navigate = useNavigate();
+  const router = useRouter();
 
   // SINGLE SAFE DATE SOURCE (fix)
   const safeDate = date ?? createdAt ?? created_at ?? null;
@@ -102,16 +101,21 @@ const Card = ({
 
   useEffect(() => {
     if (!content) return;
-
-    try {
-      if (hljs.getLanguage(language)) {
-        setHighlightedContent(hljs.highlight(content, { language }).value);
-      } else {
-        setHighlightedContent(hljs.highlightAuto(content).value);
+    let active = true;
+    import("highlight.js").then(({ default: hljs }) => {
+      let result = content;
+      try {
+        result = hljs.getLanguage(language)
+          ? hljs.highlight(content, { language }).value
+          : hljs.highlightAuto(content).value;
+      } catch {
+        // Keep the source text as the safe fallback.
       }
-    } catch {
-      setHighlightedContent(content);
-    }
+      if (active) setHighlightedContent(result);
+    }).catch(() => {
+      if (active) setHighlightedContent(content);
+    });
+    return () => { active = false; };
   }, [content, language]);
 
   const handleCopy = (e) => {
@@ -149,7 +153,7 @@ const Card = ({
   };
 
   const handleFolderView = () => {
-    navigate(`/folders/${id}/snippets`);
+    router.push(`/folders/${id}/snippets`);
   };
 
   return (
@@ -197,8 +201,8 @@ const Card = ({
             Icon={PencilSquareIcon}
             onClick={() =>
               type === "folder"
-                ? navigate(`/folders/${id}?edit=true`)
-                : navigate(`/${type}/${id}?edit=true`)
+                ? router.push(`/folders/${id}?edit=true`)
+                : router.push(`/${type}/${id}?edit=true`)
             }
           />
 
@@ -226,7 +230,7 @@ const Card = ({
           {type === "snippet" && showExpand && (
             <ActionIcon
               Icon={ArrowTopRightOnSquareIcon}
-              onClick={() => navigate(`/${type}/${id}`)}
+              onClick={() => router.push(`/${type}/${id}`)}
             />
           )}
 
@@ -297,7 +301,7 @@ const Card = ({
           }}
           requireTextConfirmation="DELETE"
         >
-          Are you sure you want to delete "{title}"?
+          Are you sure you want to delete &quot;{title}&quot;?
         </Modal>
       )}
 

@@ -8,6 +8,8 @@ pnpm-debug.log*
 lerna-debug.log*
 
 node_modules
+frontend/.next/
+frontend/out/
 dist
 dist-ssr
 *.local
@@ -26,3 +28,6 @@ dist-ssr
 # environment files
 .env
 .env.*
+!frontend/.env.example
+
+supabase/.temp/

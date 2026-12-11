@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { FcGoogle } from "react-icons/fc";
 import { FaGithub } from "react-icons/fa";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, Controller, useWatch } from "react-hook-form";
 import OAuthButton from "./Auth0Button";
 import TextWithDivider from "./TextWithDivider";
 import InputGroup from "../UI/InputGroup";
 import AuthFooterText from "./AuthFooter";
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 import { useAuth } from "../../context/AuthContext";
 import { motion } from "framer-motion";
 import { supabase } from "../../lib/supabaseClient";
@@ -46,7 +46,7 @@ const ensurePasswordRecoverySession = async () => {
 };
 
 const AuthForm = ({ mode }) => {
-  const navigate = useNavigate();
+  const router = useRouter();
   const { signUp, signInWithPassword } = useAuth();
   const [emailPending, setEmailPending] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -55,11 +55,11 @@ const AuthForm = ({ mode }) => {
     control,
     register,
     handleSubmit,
-    watch,
     setError,
     clearErrors,
     formState: { errors },
   } = useForm();
+  const passwordValue = useWatch({ control, name: "password" });
 
   const onSubmit = async (data) => {
     try {
@@ -70,7 +70,7 @@ const AuthForm = ({ mode }) => {
           email: data.identifier,
           password: data.password,
         });
-        navigate("/dashboard");
+        router.push("/dashboard");
       } else if (mode === "register") {
         await signUp({
           username: data.username,
@@ -94,7 +94,7 @@ const AuthForm = ({ mode }) => {
         });
         if (error) throw error;
         alert("Password updated successfully!");
-        navigate("/login");
+        router.push("/login");
       }
     } catch (err) {
       const message = err.message || "Something went wrong, try again later";
@@ -266,7 +266,7 @@ const AuthForm = ({ mode }) => {
               rules={{
                 required: "Confirm password is required",
                 validate: (value) =>
-                  value === watch("password") || "Passwords do not match",
+                  value === passwordValue || "Passwords do not match",
               }}
               render={({ field, fieldState }) => (
                 <InputGroup

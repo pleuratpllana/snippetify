@@ -1,10 +1,11 @@
-import { useNavigate } from "react-router-dom";
+import { useRouter } from "next/navigation";
 
 const useNavigateBack = (fallback = "/") => {
-  const navigate = useNavigate();
+  const router = useRouter();
 
   const goBack = () => {
-    navigate(-1, { replace: true, state: { fallback } });
+    if (window.history.length > 1) router.back();
+    else router.replace(fallback);
   };
 
   return goBack;

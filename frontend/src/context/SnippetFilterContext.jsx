@@ -1,5 +1,5 @@
 // context/SnippetFilterContext.jsx
-import { createContext, useContext, useState, useMemo } from "react";
+import { createContext, useContext, useState, useMemo, useEffect, startTransition } from "react";
 
 const SnippetFilterContext = createContext();
 
@@ -47,9 +47,11 @@ const languageMap = {
 export const SnippetFilterProvider = ({ children }) => {
   const [searchTerm, setSearchTerm] = useState("");
   const [languageFilter, setLanguageFilter] = useState("All");
-  const [viewMode, setViewMode] = useState(
-    () => localStorage.getItem("viewMode") || "grid"
-  );
+  const [viewMode, setViewMode] = useState("grid");
+
+  useEffect(() => {
+    startTransition(() => setViewMode(localStorage.getItem("viewMode") || "grid"));
+  }, []);
 
   const handleSetViewMode = (mode) => {
     setViewMode(mode);

@@ -1,14 +1,15 @@
-import { Outlet } from "react-router-dom";
 import Sidebar from "../components/shared/Sidebar";
 import Header from "../components/shared/Header";
 import BottomNav from "../components/shared/BottomNav";
-import { useState, useEffect } from "react";
-import PageWrapper from "../pages/PageWrapper";
+import { useState, useEffect, startTransition } from "react";
+import PageWrapper from "../views/PageWrapper";
 
-const AppLayout = () => {
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
-    return localStorage.getItem("sidebarCollapsed") === "true";
-  });
+const AppLayout = ({ children }) => {
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+
+  useEffect(() => {
+    startTransition(() => setIsSidebarCollapsed(localStorage.getItem("sidebarCollapsed") === "true"));
+  }, []);
 
   useEffect(() => {
     localStorage.setItem("sidebarCollapsed", isSidebarCollapsed);
@@ -28,9 +29,7 @@ const AppLayout = () => {
 
         <main className="flex-1 overflow-auto p-4 sm:p-2 md:p-6 lg:p-10">
           {/* PageWrapper animates on navigation without remounting */}
-          <PageWrapper>
-            <Outlet />
-          </PageWrapper>
+          <PageWrapper>{children}</PageWrapper>
         </main>
 
         <BottomNav />

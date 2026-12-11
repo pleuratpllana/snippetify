@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Button from "../components/UI/Button";
 import InputGroup from "../components/UI/InputGroup";
 import { toast } from "react-toastify";
@@ -7,20 +7,10 @@ import { useSnippets } from "../context/SnippetContext";
 const FolderForm = ({ folder = null, onSubmit, onCancel }) => {
   const { snippets } = useSnippets();
 
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
-  const [color, setColor] = useState("#34d399"); // default folder color
-  const [selectedSnippets, setSelectedSnippets] = useState([]);
-
-  // Initialize form fields if editing
-  useEffect(() => {
-    if (folder) {
-      setTitle(folder.title || "");
-      setDescription(folder.description || "");
-      setColor(folder.color || "#34d399");
-      setSelectedSnippets(folder.snippetIds || []);
-    }
-  }, [folder]);
+  const [title, setTitle] = useState(() => folder?.title || "");
+  const [description, setDescription] = useState(() => folder?.description || "");
+  const [color, setColor] = useState(() => folder?.color || "#34d399");
+  const [selectedSnippets, setSelectedSnippets] = useState(() => folder?.snippetIds || []);
 
   const handleSubmit = (e) => {
     e.preventDefault();

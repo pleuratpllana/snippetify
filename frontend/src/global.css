@@ -3,6 +3,7 @@
 
 /* Tailwind 4.1 directive */
 @import "tailwindcss";
+@config "../tailwind.config.js";
 
 /* ============================================================
    COLOR VARIABLES

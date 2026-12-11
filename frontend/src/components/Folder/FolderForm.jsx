@@ -1,5 +1,5 @@
 // components/folders/FolderForm.jsx
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import InputGroup from "../UI/InputGroup";
 import Button from "../UI/Button";
 import { toast } from "react-toastify";
@@ -15,19 +15,10 @@ const COLORS = [
 ];
 
 const FolderForm = ({ folder = null, snippets = [], onSubmit, onCancel }) => {
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
-  const [color, setColor] = useState(COLORS[0]);
-  const [selectedSnippets, setSelectedSnippets] = useState([]);
-
-  useEffect(() => {
-    if (folder) {
-      setName(folder.name || "");
-      setDescription(folder.description || "");
-      setColor(folder.color || COLORS[0]);
-      setSelectedSnippets(folder.snippetIds || []);
-    }
-  }, [folder]);
+  const [name, setName] = useState(() => folder?.name || "");
+  const [description, setDescription] = useState(() => folder?.description || "");
+  const [color, setColor] = useState(() => folder?.color || COLORS[0]);
+  const [selectedSnippets, setSelectedSnippets] = useState(() => folder?.snippetIds || []);
 
   const toggleSnippet = (id) => {
     setSelectedSnippets((prev) =>

@@ -1,6 +1,6 @@
 // // src/components/UI/AddSnippetButton.jsx
 // import { PlusIcon } from "@heroicons/react/24/outline";
-// import { useNavigate } from "react-router-dom";
+// import { useNavigate } from "@/lib/navigation";
 
 // const AddSnippetButton = ({ className = "" }) => {
 //   const navigate = useNavigate();
