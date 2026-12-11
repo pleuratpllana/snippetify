@@ -232,6 +232,7 @@ const HeroSection = ({ text, longestWordLength }) => (
           <MotionImage
             src={UntitledImageAsset}
             alt="Illustration"
+            loading="eager"
             variants={itemVariants}
             initial="hidden"
             whileInView="show"
