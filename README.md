@@ -9,6 +9,40 @@ Snippetify is a personal code snippet manager. Save and organize snippets, brows
 - Supabase Auth and database
 - Supabase Edge Functions for AI and account deletion
 
+## Features
+
+- Create, edit, organize, search, filter, sort, and delete code snippets.
+- Group snippets into folders, mark favorites, and reorder cards with drag and drop.
+- View syntax-highlighted code, copy snippets, and export them in supported formats.
+- Use a responsive interface with light and dark themes, desktop navigation, and mobile navigation.
+- Sign in with Supabase Auth, including email flows and configured OAuth providers.
+- Ask AI coding questions in saved chat sessions. Server-side prompt limits protect the Gemini integration.
+- Manage profile and password settings, and request account deletion.
+
+## Architecture
+
+The repository keeps the web application and Supabase backend together:
+
+```text
+frontend/
+  src/app/           App Router routes, layouts, loading and error boundaries
+  src/views/         Page-level UI and interaction flows
+  src/components/    Reusable interface and form components
+  src/context/       Auth, snippets, folders, filters, and theme state
+  src/hooks/         Shared client-side behavior
+  src/lib/           Supabase client setup
+supabase/
+  migrations/        Ordered database changes
+  functions/         Edge Functions (askAI, deleteAccount)
+  config.toml        Local Supabase and function configuration
+```
+
+Next.js App Router route files compose the existing page views and define shared layouts, metadata, loading UI, and error boundaries. The UI uses React client components for interactive flows; shared contexts hold the signed-in user, snippet and folder data, filtering, and theme state. Tailwind CSS 4 provides styling, with component libraries for accessible controls, icons, animation, and drag-and-drop interactions.
+
+The browser client connects to Supabase using only the project URL and a public anon/publishable key. Supabase Auth manages sessions and OAuth callbacks. Postgres stores user-owned snippets, folders, and AI chat history; Row Level Security policies scope access to the owner. The `askAI` Edge Function verifies the bearer token, consumes the server-side prompt quota, and calls Gemini using a server secret. `deleteAccount` verifies the caller before using the Supabase admin API to remove that account. Service-role and Gemini keys stay in Supabase Edge Function secrets and are never exposed to browser code.
+
+Database changes are maintained as timestamped migrations in `supabase/migrations`. Apply those migrations to the intended Supabase project before deploying functions that depend on them. The schema snapshot in `supabase/schema.sql` is for reference; it is not an additional migration.
+
 ## Run locally
 
 Use Node.js 20.9 or later. Copy `frontend/.env.example` to `frontend/.env.local`, then set the Supabase project URL and public anon/publishable key. Keep service role keys and the Gemini API key in Supabase secrets; never add them to `NEXT_PUBLIC_` variables.
