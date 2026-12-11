@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { UserIcon } from "@heroicons/react/24/outline";
 import {
@@ -17,7 +17,7 @@ import {
   PanelsTopLeft,
   Globe,
 } from "lucide-react";
-import { motion } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import Image from "next/image";
 const MotionImage = motion.create(Image);
 
@@ -198,7 +198,19 @@ const itemVariants = {
 };
 
 // Hero
-const HeroSection = ({ text, longestWordLength }) => (
+const HeroSection = ({ text, longestWordLength }) => {
+  const screenshotRef = useRef(null);
+  const shouldReduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: screenshotRef,
+    offset: ["start end", "center center"],
+  });
+  const rotateX = useTransform(scrollYProgress, [0, 1], [shouldReduceMotion ? 0 : 52, 0]);
+  const rotateY = useTransform(scrollYProgress, [0, 1], [shouldReduceMotion ? 0 : -8, 0]);
+  const imageY = useTransform(scrollYProgress, [0, 1], [shouldReduceMotion ? 0 : 44, 0]);
+  const imageScale = useTransform(scrollYProgress, [0, 1], [shouldReduceMotion ? 1 : 0.94, 1]);
+
+  return (
   <main id="top" className="mt-6 scroll-smooth">
     <Container textAlign="center">
       <h1 className="text-[var(--text-color)] mt-40">
@@ -227,23 +239,32 @@ const HeroSection = ({ text, longestWordLength }) => (
         Try for Free
       </Link>
 
-      <div className="mt-14 mx-auto w-full  max-w-7xl mx-auto shadow-lg rounded-2xl">
-        <PageWrapper className="block">
+      <div
+        ref={screenshotRef}
+        className="mt-14 mx-auto w-full max-w-7xl rounded-2xl"
+        style={{ perspective: "1400px" }}
+      >
+        <PageWrapper className="block [transform-style:preserve-3d]">
           <MotionImage
             src={UntitledImageAsset}
             alt="Illustration"
             loading="eager"
-            variants={itemVariants}
-            initial="hidden"
-            whileInView="show"
-            viewport={{ once: true, amount: 0.3 }}
-            className="rounded-2xl border border-[var(--color-border)]"
+            style={{
+              rotateX: shouldReduceMotion ? 0 : rotateX,
+              rotateY: shouldReduceMotion ? 0 : rotateY,
+              y: shouldReduceMotion ? 0 : imageY,
+              scale: shouldReduceMotion ? 1 : imageScale,
+              transformOrigin: "center bottom",
+              willChange: shouldReduceMotion ? "auto" : "transform",
+            }}
+            className="block h-auto w-full rounded-2xl border border-[var(--color-border)] shadow-lg"
           />
         </PageWrapper>
       </div>
     </Container>
   </main>
-);
+  );
+};
 // Feature data
 const featureList = [
   {
@@ -370,28 +391,20 @@ const LandingPage = () => {
 
       <HeroSection text={text} longestWordLength={longestWordLength} />
 
-      <Container id="solution" textAlign="left">
+      <Container id="solution" textAlign="center" className="px-5 sm:px-8">
         <BorderedHeading text="Solution" />
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-20">
-          <div>
-            <h2 className="mt-3 max-w-lg">The story behind Snippetify</h2>
-            <p className="mt-10 text-[var(--color-muted)]">
-              Ever spent more time hunting for a code snippet than actually
-              writing code or boilerplate? Messy folders, old projects,
-              countless bookmarks. it happens to every developer.
-            </p>
-            <p className="mt-6 text-[var(--color-muted)]">
-              That frustration is what led me to build Snippetify. I didn’t want
-              another snippet manager - I just wanted my own tool after all
-              these years. Fast, simple, and personal, built the way I think and
-              organize code, with everything in one place so I never have to
-              leave the tool. Sure, there are plenty of tools out there, but I
-              wanted mine.
-            </p>
-          </div>
-
-          <div className="bg-[var(--color-superlightbg)] rounded-2xl h-full min-h-[200px] w-full"></div>
+        <div className="mx-auto mt-5 max-w-3xl">
+          <h2 className="mt-3">The story behind Snippetify</h2>
+          <p className="mx-auto mt-6 max-w-2xl text-[var(--color-muted)]">
+            Ever spent more time hunting for a code snippet than actually
+            writing code or boilerplate? Messy folders, old projects, and
+            countless bookmarks. It happens to every developer.
+          </p>
+          <p className="mx-auto mt-5 max-w-2xl text-[var(--color-muted)]">
+            That frustration is what led me to build Snippetify: a fast,
+            personal place to keep the code I use, find it quickly, and stay in
+            my flow.
+          </p>
         </div>
       </Container>
 
@@ -447,6 +460,52 @@ const LandingPage = () => {
       <Container id="how-it-works">
         <BorderedHeading text="How it Works?" />
         <h2 className="mt-3">As Simple as 1, 2, 3</h2>
+        <p className="mx-auto mt-4 max-w-2xl text-[var(--color-muted)]">
+          Keep your everyday code close at hand, from first save to the next
+          useful idea.
+        </p>
+
+        <div className="relative mt-12 grid grid-cols-1 gap-5 px-5 text-left md:grid-cols-3 md:gap-6 md:px-8">
+          {[
+            {
+              title: "Save a snippet",
+              description: "Add code, choose its language, and give it a name you will recognize.",
+              icon: Save,
+            },
+            {
+              title: "Organize your vault",
+              description: "Use folders, favorites, tags, and search to find the right code fast.",
+              icon: Folders,
+            },
+            {
+              title: "Build on your ideas",
+              description: "Copy or export what you need, or ask AI to help shape a new solution.",
+              icon: WandSparkles,
+            },
+          ].map((step, index) => {
+            const StepIcon = step.icon;
+            return (
+              <motion.article
+                key={step.title}
+                variants={itemVariants}
+                initial="hidden"
+                whileInView="show"
+                viewport={{ once: true, amount: 0.25 }}
+                transition={{ delay: index * 0.12 }}
+                className="group relative rounded-2xl border border-[var(--color-border)] bg-[var(--color-bg)] p-6 shadow-sm transition-shadow duration-300 hover:shadow-lg sm:p-8"
+              >
+                <div className="mb-6 flex items-center justify-between">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--color-accent)] font-semibold text-[var(--color-text)]">
+                    0{index + 1}
+                  </span>
+                  <StepIcon className="h-6 w-6 text-[var(--color-darkaccent)] transition-transform duration-300 group-hover:scale-110" aria-hidden="true" />
+                </div>
+                <h3 className="mb-3 text-xl">{step.title}</h3>
+                <p className="mb-0 text-[var(--color-muted)]">{step.description}</p>
+              </motion.article>
+            );
+          })}
+        </div>
       </Container>
 
       <Container id="faqs">
