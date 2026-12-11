@@ -206,7 +206,7 @@ const HeroSection = ({ text, longestWordLength }) => {
     offset: ["start end", "center center"],
   });
   const rotateX = useTransform(scrollYProgress, [0, 1], [shouldReduceMotion ? 0 : 52, 0]);
-  const rotateY = useTransform(scrollYProgress, [0, 1], [shouldReduceMotion ? 0 : -8, 0]);
+  const rotateY = useTransform(scrollYProgress, [0, 1], [0, 0]);
   const imageY = useTransform(scrollYProgress, [0, 1], [shouldReduceMotion ? 0 : 44, 0]);
   const imageScale = useTransform(scrollYProgress, [0, 1], [shouldReduceMotion ? 1 : 0.94, 1]);
 
